@@ -1,0 +1,33 @@
+/* Colours are the maps' own: white sea, the grey-beige of a country's land, the red of the region asked about, the
+   blue of the capital dot. `--here` is that red, deepened so white text on it is readable. */
+:root {
+  --page: #fff; --ink: #26231f; --soft: #66615a; --line: #dad6ce; --land: #eeebe4; --here: #c03f2c; --on-here: #fff;
+  --link: #0b3fa8; --native: #7a2318; --plate: #fff; --field: #fff;
+  --region: #e05a47; --region-edge: #7a2318;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #2b2b2b; --ink: #e8e6e2; --soft: #b3aea6; --line: #494640; --land: #373531; --here: #c9503d; --on-here: #fff;
+    --link: #9dbcff; --native: #f0a295; --plate: #fdfdfd; --field: #232220;
+  }
+}
+*, ::before, ::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 1rem/1.5 'Commissioner Variable', 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, figure, dl, dd { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+a { color: var(--link); text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.04; font-weight: 350; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
+h3 { font-size: 1rem; font-weight: 650; }
+.native { color: var(--native); }
+.soft { color: var(--soft); }
+.small { font-size: 0.8125rem; line-height: 1.45; }
+/* Phonetic letters come from one font throughout, never glyph by glyph from two. */
+.ipa { font-family: 'Segoe UI', 'Noto Sans', 'Charis SIL', 'DejaVu Sans', sans-serif; font-size: 0.94em; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

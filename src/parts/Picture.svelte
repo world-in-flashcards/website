@@ -1,0 +1,44 @@
+<script>
+  import { file } from '../lib/release.js';
+  import { linked } from '../lib/script.js';
+  import Linked from './Linked.svelte';
+  import Why from './Why.svelte';
+
+  let { picture, place, why } = $props();
+  const kind = $derived(picture.slot.startsWith('flag') ? 'Flag' : 'Emblem');
+  const n = $derived(picture.slot.at(-1));
+  const credit = $derived(picture.credit);
+  const reasons = $derived([[`Caption`, why[`desc${kind}${n}`]], [`Meaning`, why[`${kind.toLowerCase()}Meaning${n}`]]].filter(([, t]) => t?.length));
+  const caption = $derived(picture.caption && picture.caption[0].toUpperCase() + picture.caption.slice(1));
+  const terms = $derived.by(() => {
+    const [, kind, version] = /^CC (BY(?:-SA)?) (\d\.\d)/.exec(credit.licence) ?? [];
+    if (kind) return `https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/`;
+    if (credit.licence === 'CC0') return 'https://creativecommons.org/publicdomain/zero/1.0/';
+    if (credit.site) return 'https://www.crwflags.com/fotw/flags/disclaim.html';
+  });
+</script>
+
+<figure id={picture.slot}>
+  <span class="plate"><img src={file(picture.file)} width={picture.width} height={picture.height} loading="lazy" alt="{kind} of {place}" /></span>
+  <figcaption>
+    <span class="head"><b>{caption || kind}</b><Why {reasons} about="{kind} {n}" /></span>
+    {#if picture.meaning}<p>{picture.meaning}</p>{/if}
+    <p class="small soft">
+      <a href={credit.url} target="_blank" rel="noreferrer">Picture</a> by <Linked tokens={linked((credit.author || 'an unnamed author') + (credit.site ? `, ${credit.site}` : ''))} />.
+      {#if terms}<a href={terms} target="_blank" rel="noreferrer">{credit.licence}</a>{:else}{credit.licence}{/if}.
+      {#if credit.changes}Changed here: {credit.changes.replace('keyline added', 'a thin grey edge added')}.{/if}
+    </p>
+  </figcaption>
+</figure>
+
+<style>
+  img { display: block; width: auto; height: auto; max-width: 100%; max-height: 9rem; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.75rem; }
+  figcaption { font-size: 0.875rem; line-height: 1.45; margin-top: 0.6rem; }
+  p { overflow-wrap: anywhere; }
+  .small { margin-top: 0.3rem; }
+  /* A black emblem would vanish on the dark page. */
+  @media (prefers-color-scheme: dark) {
+    .plate { display: inline-block; background: var(--plate); padding: 0.5rem; }
+  }
+</style>

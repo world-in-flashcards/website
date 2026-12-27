@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# The local copy of a release (data, maps and pictures): generated, never committed.
+local-release/
