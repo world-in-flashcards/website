@@ -1,0 +1,36 @@
+name: Deploy
+# A push to main updates the test site. The live site is sent by hand: Actions, Deploy, Run workflow.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # signs in to AWS without a stored key
+
+concurrency: deploy-${{ github.event_name }}
+
+jobs:
+  test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ vars.AWS_TEST_ROLE }}", aws-region: eu-north-1 }
+      - run: npm run deploy
+  live:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: "${{ vars.AWS_LIVE_ROLE }}", aws-region: eu-north-1 }
+      - run: node scripts/deploy.mjs --live

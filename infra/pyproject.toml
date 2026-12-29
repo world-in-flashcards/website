@@ -1,0 +1,5 @@
+[project]
+name = "world-in-flashcards-website-infra"
+version = "0.0.0"
+requires-python = ">=3.13"
+dependencies = ["aws-cdk-lib>=2.200,<3", "constructs>=10,<11"]

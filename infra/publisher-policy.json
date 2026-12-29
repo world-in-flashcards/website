@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::world-in-flashcards",
+      "Condition": { "StringLike": { "s3:prefix": ["media/*", "releases/*", "site/*", "current.json", "current-test.json"] } } },
+    { "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"],
+      "Resource": [
+        "arn:aws:s3:::world-in-flashcards/media/*",
+        "arn:aws:s3:::world-in-flashcards/releases/*",
+        "arn:aws:s3:::world-in-flashcards/site/*",
+        "arn:aws:s3:::world-in-flashcards/current.json",
+        "arn:aws:s3:::world-in-flashcards/current-test.json"
+      ] }
+  ]
+}
