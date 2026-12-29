@@ -6,9 +6,9 @@
   --region: #e05a47; --region-edge: #7a2318;
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --page: #2b2b2b; --ink: #e8e6e2; --soft: #b3aea6; --line: #494640; --land: #373531; --here: #c9503d; --on-here: #fff;
+    --page: #2b2b2b; --ink: #e8e6e2; --soft: #b3aea6; --line: #494640; --land: #373531; --here: #c74e3b; --on-here: #fff;
     --link: #9dbcff; --native: #f0a295; --plate: #fdfdfd; --field: #232220;
   }
 }
@@ -21,6 +21,7 @@ h1, h2, h3, p, figure, dl, dd { margin: 0; }
 ul { list-style: none; margin: 0; padding: 0; }
 a { color: var(--link); text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
 button, input, select { font: inherit; color: inherit; }
+::placeholder { color: var(--soft); opacity: 1; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.04; font-weight: 350; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
@@ -28,6 +29,12 @@ h3 { font-size: 1rem; font-weight: 650; }
 .native { color: var(--native); }
 .soft { color: var(--soft); }
 .small { font-size: 0.8125rem; line-height: 1.45; }
+/* Tibetan and Mongolian letters are drawn small for their size: in lists and tables they would be too small to read. */
+:is(li, td) :is(:lang(bo), :lang(dz), :lang(sip), :lang(mn-Mong)) { font-size: 1.4em; }
 /* Phonetic letters come from one font throughout, never glyph by glyph from two. */
 .ipa { font-family: 'Segoe UI', 'Noto Sans', 'Charis SIL', 'DejaVu Sans', sans-serif; font-size: 0.94em; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media print {
+  h2, h3 { break-after: avoid; }
+  figure, li, tr { break-inside: avoid; }
+}

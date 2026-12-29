@@ -2,6 +2,7 @@
   import { distinct, entity } from '../lib/release.js';
   import Fact from '../parts/Fact.svelte';
   import Linked from '../parts/Linked.svelte';
+  import NativeName from '../parts/NativeName.svelte';
   import PlaceList from '../parts/PlaceList.svelte';
   import Sound from '../parts/Sound.svelte';
   import Missing from './Missing.svelte';
@@ -10,34 +11,36 @@
   const currency = $derived(catalogue.currency(args[0]));
 </script>
 
-<svelte:head><title>{currency?.name ?? 'Not found'} | World in Flashcards</title></svelte:head>
+<svelte:head><title>{currency?.name ?? 'No such page'} | World in Flashcards</title></svelte:head>
 
 {#if !currency}
   <Missing />
 {:else}
   <p><a href="/currencies">Currencies</a></p>
   <h1>{currency.name}</h1>
-  {#if currency.native && currency.native !== currency.name}<p class="native"><bdi>{currency.native}</bdi></p>{/if}
-  {#await entity(currency.key) then e}
+  {#if currency.native && currency.native !== currency.name}<p class="native"><NativeName name={currency.native} lang={currency.nativeLang} /></p>{/if}
+  {#await entity(currency.key)}
+    <p>Loading…</p>
+  {:then e}
     {const f = $derived(e.note.fields)}
     {const why = $derived(e.why)}
     {const recordings = $derived(distinct(Object.values(e.audio).flat()))}
     <div class="entry">
       <dl>
         <Fact label="Name" fields={['currencyEng', 'currencyOri', 'currencyIPA']} names={{ currencyEng: 'English name', currencyOri: 'Native name', currencyIPA: 'Pronunciation' }} {why}>
-          {f.currencyEng}<Sound recordings={e.audio.currencyEngAudio} />
+          {f.currencyEng}<Sound recordings={e.audio.currencyEngAudio} what="in English" />
           {#if f.currencyIPA}<div class="ipa soft">{f.currencyIPA}</div>{/if}
           {#if f.currencyOrigin}<div class="small soft">{f.currencyOrigin}</div>{/if}
         </Fact>
         {#if f.symbol}<Fact label="Sign" fields={['symbol']} {why}><span class="sign">{@html f.symbol}</span>{#each e.signCredit as credit, i (i)}<div class="small soft"><Linked tokens={credit} /></div>{/each}</Fact>{/if}
         {#if f.language}<Fact label="Language of the native name" fields={['language']} {why}>{f.language}</Fact>{/if}
-        <Fact label="ISO 4217 code" fields={['code', 'codeStatus']} {why}>{f.code || 'None'}{#if f.isoNumeric}, {f.isoNumeric}{/if}{#if f.minorUnits}<div class="small soft">Decimal places: {f.minorUnits}</div>{/if}{#if f.codeStatus}<div class="small soft">{f.codeStatus}</div>{/if}</Fact>
+        <Fact label={f.codeStatus ? 'Code' : 'ISO 4217 code'} fields={['code', 'codeStatus']} {why}>{f.code || 'None'}{#if f.isoNumeric}, {f.isoNumeric}{/if}{#if f.minorUnits}<div class="small soft">Decimal places: {f.minorUnits}</div>{/if}{#if f.codeStatus}<div class="small soft">{f.codeStatus}</div>{/if}</Fact>
         {#each [1, 2, 3] as n (n)}
           {#if f[`subunit${n}`]}
             <Fact label={n === 1 ? 'Subunit' : 'Further subunit'} fields={[`subunit${n}`, `subunit${n}Ratio`, `subunit${n}Symbol`, `subunit${n}Ori`, `subunit${n}IPA`]}
               names={{ [`subunit${n}Ratio`]: 'Ratio', [`subunit${n}Symbol`]: 'Sign', [`subunit${n}Ori`]: 'Native name', [`subunit${n}IPA`]: 'Pronunciation' }} {why}>
-              {f[`subunit${n}`]}{#if f[`subunit${n}Symbol`]} ({f[`subunit${n}Symbol`]}){/if}, 1/{f[`subunit${n}Ratio`]}
-              {#if f[`subunit${n}Ori`]}<div><bdi>{f[`subunit${n}Ori`]}</bdi><Sound recordings={e.audio[`subunit${n}Audio`]} /></div>{/if}
+              {f[`subunit${n}`]}{#if f[`subunit${n}Symbol`]}{' '}({f[`subunit${n}Symbol`]}){/if}, 1/{f[`subunit${n}Ratio`]}
+              {#if f[`subunit${n}Ori`]}<div><NativeName name={f[`subunit${n}Ori`]} lang={e.lang[`subunit${n}Ori`]} /><Sound recordings={e.audio[`subunit${n}Audio`]} what="subunit, native name" /></div>{/if}
               {#if f[`subunit${n}IPA`]}<div class="ipa soft">{f[`subunit${n}IPA`]}</div>{/if}
             </Fact>
           {/if}
@@ -72,7 +75,7 @@
   section { margin-top: 2.5rem; }
   section h2 { font-size: 1.25rem; }
   li { margin: 0.25rem 0; overflow-wrap: anywhere; }
-  @media (max-width: 1100px) {
+  @media (max-width: 68.75em) {
     .entry { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

@@ -1,44 +1,48 @@
 <script>
   import { thumb } from '../lib/release.js';
-  import { regionLink } from '../lib/router.svelte.js';
-  import { languageTag } from '../lib/script.js';
+  import { regionLink, remember } from '../lib/router.svelte.js';
+  import NativeName from './NativeName.svelte';
 
   /** Places as a compact list or a table. `lit` is the code pointed at, shared with a map beside it. */
   let { places, table = false, lit = $bindable(''), where = false } = $props();
 
   const STEP = 120;
-  let room = $state(STEP);
+  // As many rows as the page showed when it was left, or Back could not scroll down to where it was.
+  let room = $derived((places, Math.max(STEP, history.state?.rows ?? 0)));
   const shown = $derived(places.slice(0, room));
-  $effect(() => {
-    places;
-    room = STEP;
-  });
-  // A list where nothing has a flag keeps no room for one.
-  const flagless = $derived(!places.some((p) => p.flags));
+  // A list where nothing has a flag or an emblem keeps no room for one.
+  const bare = $derived(!places.some((p) => p.thumb));
   function more(node) {
-    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && (room += STEP), { rootMargin: '900px' });
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      room += STEP;
+      remember({ rows: Math.max(room, history.state?.rows ?? 0) });
+      // Asked again, for in a wide window the new rows may leave the end as near as it was.
+      watch.unobserve(node);
+      watch.observe(node);
+    }, { rootMargin: '900px' });
     watch.observe(node);
     return () => watch.disconnect();
   }
   const point = (code) => ({ onpointerenter: () => (lit = code), onpointerleave: () => (lit = '') });
 </script>
 
-{#snippet flag(p)}
-  <span class="flag">{#if p.flags}<img src={thumb(p.key)} alt="" loading="lazy" />{/if}</span>
+{#snippet picture(p)}
+  <span class={['picture', p.thumb]}>{#if p.thumb}<img src={thumb(p.key)} alt="" loading="lazy" />{/if}</span>
 {/snippet}
 
 {#if table}
   <div class="scroll">
     <table>
-      <thead><tr><th><span class="hidden">Flag</span></th><th>Name</th><th>Native name</th><th>Capital</th><th>Native name of capital</th><th>Type</th>{#if where}<th>Country</th>{/if}</tr></thead>
+      <thead><tr><th><span class="hidden">Flag or emblem</span></th><th>Name</th><th>Native name</th><th>Capital</th><th>Native name of capital</th><th>Type</th>{#if where}<th>Country</th>{/if}</tr></thead>
       <tbody>
         {#each shown as p (p.key)}
           <tr class={{ lit: lit === p.code }} {...point(p.code)}>
-            <td>{@render flag(p)}</td>
+            <td>{@render picture(p)}</td>
             <td><a href={regionLink(p.code)}>{p.name}</a></td>
-            <td lang={languageTag(p.country)}><bdi>{p.native}</bdi></td>
+            <td>{#if p.native}<NativeName name={p.native} lang={p.nativeLang} />{/if}</td>
             <td>{p.capital}</td>
-            <td lang={languageTag(p.country)}><bdi>{p.capitalNative}</bdi></td>
+            <td>{#if p.capitalNative}<NativeName name={p.capitalNative} lang={p.capitalLang} />{/if}</td>
             <td>{p.category}</td>
             {#if where}<td>{p.level ? p.countryName : ''}</td>{/if}
           </tr>
@@ -47,14 +51,14 @@
     </table>
   </div>
 {:else}
-  <ul class={{ flagless }}>
+  <ul class={{ bare }}>
     {#each shown as p (p.key)}
       <li class={{ lit: lit === p.code }} {...point(p.code)}>
         <a href={regionLink(p.code)}>
-          {#if !flagless}{@render flag(p)}{/if}
+          {#if !bare}{@render picture(p)}{/if}
           <span class="text">
             <b>{p.name}</b>
-            <span class="under"><bdi lang={languageTag(p.country)}>{p.native}</bdi>{#if where && p.level}<span class="where">{p.countryName}</span>{/if}</span>
+            <span class="under">{#if p.native}<NativeName name={p.native} lang={p.nativeLang} />{/if}{#if where && p.level}<span class="where">{p.countryName}</span>{/if}</span>
           </span>
         </a>
       </li>
@@ -64,13 +68,18 @@
 {#if room < places.length}<div {@attach more} class="small soft">Loading more…</div>{/if}
 
 <style>
-  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 0.75rem; font-size: 0.875rem; line-height: 1.3; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: 0 0.75rem; font-size: 0.875rem; line-height: 1.3; }
   li a { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.6rem; align-items: center; padding: 0.3rem 0.35rem; color: inherit; text-decoration: none; min-height: 2.75rem; }
-  .flagless li a { grid-template-columns: minmax(0, 1fr); }
-  .flag { display: grid; place-items: center; width: 2.25rem; height: 1.6rem; }
-  .flag img { max-width: 100%; max-height: 100%; }
+  .bare li a { grid-template-columns: minmax(0, 1fr); }
+  .picture { display: grid; grid-template: 100% / 100%; place-items: center; width: 2.25rem; height: 1.6rem; }
+  .picture.emblem { height: 2.25rem; }
+  .picture img { max-width: 100%; max-height: 100%; }
+  /* Most emblems are see-through: a black one would vanish on the dark page, a red one on the row pointed at. */
+  .emblem img { background: var(--plate); padding: 1px; }
   b { font-weight: 600; display: block; overflow-wrap: anywhere; }
   .under { color: var(--soft); display: flex; flex-wrap: wrap; column-gap: 0.6rem; overflow-wrap: anywhere; }
+  /* A name that begins from the right still stands under the English one. */
+  .under :global(bdi) { text-align: left; }
   .where { font-style: italic; }
   li.lit, li a:focus-visible { background: var(--here); color: var(--on-here); }
   li.lit .under { color: inherit; }
@@ -82,4 +91,7 @@
   td:first-child, th:first-child { min-width: 2.25rem; padding-left: 0.2rem; }
   td a { color: inherit; font-weight: 600; }
   tr.lit td { background: var(--land); }
+  @media print {
+    td:nth-child(n) { min-width: 0; }
+  }
 </style>

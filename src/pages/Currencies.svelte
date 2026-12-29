@@ -1,5 +1,6 @@
 <script>
   import { currencyLink, regionLink } from '../lib/router.svelte.js';
+  import NativeName from '../parts/NativeName.svelte';
 
   let { catalogue } = $props();
   const FEW = 4;
@@ -19,7 +20,7 @@
           <td class="sign">{@html c.symbol}</td>
           <td><a href={currencyLink(c)}>{c.name}</a></td>
           <td>{c.code}</td>
-          <td><bdi>{c.native}</bdi></td>
+          <td>{#if c.native}<NativeName name={c.native} lang={c.nativeLang} />{/if}</td>
           <td>{c.subunits.join(', ')}</td>
           <td>
             {#each c.places.slice(0, FEW) as code, i (code)}{i ? ', ' : ''}<a class="plain" href={regionLink(code)}>{catalogue.region(code).name}</a>{/each}
@@ -41,4 +42,7 @@
   td:nth-child(2), td:nth-child(4), td:nth-child(6) { min-width: 10rem; }
   .sign { font-size: 1.25rem; }
   .plain { color: inherit; }
+  @media print {
+    td:nth-child(n) { min-width: 0; }
+  }
 </style>

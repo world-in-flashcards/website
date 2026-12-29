@@ -24,7 +24,10 @@
   div { flex-basis: 100%; order: 9; border-left: 3px solid var(--link); padding-left: 0.7rem; margin: 0.35rem 0 0.4rem; overflow-wrap: anywhere; }
   p + p { margin-top: 0.6rem; }
   q { background: var(--land); padding: 0 0.15em; }
-  @media (max-width: 860px) {
+  @media (max-width: 53.75em) {
     button { padding: 0.5rem 0.2rem; margin: -0.35rem 0; }
+  }
+  @media print {
+    button { display: none; }
   }
 </style>

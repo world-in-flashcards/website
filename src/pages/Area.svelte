@@ -14,7 +14,7 @@
   const tiers = $derived(area ? [{ level: 0, places: area.countries, map: `${path}:0`, label: `${area.countries.length} countries and territories` }] : []);
 </script>
 
-<svelte:head><title>{name ?? 'Not found'} | World in Flashcards</title></svelte:head>
+<svelte:head><title>{name ?? 'No such page'} | World in Flashcards</title></svelte:head>
 
 {#if !name}
   <Missing />

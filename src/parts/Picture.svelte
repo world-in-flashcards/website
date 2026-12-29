@@ -4,27 +4,33 @@
   import Linked from './Linked.svelte';
   import Why from './Why.svelte';
 
-  let { picture, place, why } = $props();
+  let { picture, all, place, why } = $props();
   const kind = $derived(picture.slot.startsWith('flag') ? 'Flag' : 'Emblem');
   const n = $derived(picture.slot.at(-1));
   const credit = $derived(picture.credit);
+  const alt = $derived.by(() => {
+    const kin = all.filter((other) => other.slot.slice(0, -1) === picture.slot.slice(0, -1));
+    const alike = kin.filter((other) => other.caption === picture.caption).length > 1;
+    return `${kind} of ${place}${picture.caption && `: ${picture.caption}`}${alike ? `, ${kin.indexOf(picture) + 1} of ${kin.length}` : ''}`;
+  });
   const reasons = $derived([[`Caption`, why[`desc${kind}${n}`]], [`Meaning`, why[`${kind.toLowerCase()}Meaning${n}`]]].filter(([, t]) => t?.length));
   const caption = $derived(picture.caption && picture.caption[0].toUpperCase() + picture.caption.slice(1));
+  const author = $derived((credit.author || 'an unnamed author') + (credit.site ? `, ${credit.site}` : ''));
   const terms = $derived.by(() => {
-    const [, kind, version] = /^CC (BY(?:-SA)?) (\d\.\d)/.exec(credit.licence) ?? [];
-    if (kind) return `https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/`;
+    const [, kind, version, country] = /^CC (BY(?:-SA)?) (\d\.\d)(?: ([a-z]{2}))?$/.exec(credit.licence) ?? [];
+    if (kind) return `https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/${country ? `${country}/` : ''}`;
     if (credit.licence === 'CC0') return 'https://creativecommons.org/publicdomain/zero/1.0/';
     if (credit.site) return 'https://www.crwflags.com/fotw/flags/disclaim.html';
   });
 </script>
 
 <figure id={picture.slot}>
-  <span class="plate"><img src={file(picture.file)} width={picture.width} height={picture.height} loading="lazy" alt="{kind} of {place}" /></span>
+  <span class="plate"><img src={file(picture.file)} width={picture.width} height={picture.height} loading="lazy" {alt} /></span>
   <figcaption>
     <span class="head"><b>{caption || kind}</b><Why {reasons} about="{kind} {n}" /></span>
     {#if picture.meaning}<p>{picture.meaning}</p>{/if}
     <p class="small soft">
-      <a href={credit.url} target="_blank" rel="noreferrer">Picture</a> by <Linked tokens={linked((credit.author || 'an unnamed author') + (credit.site ? `, ${credit.site}` : ''))} />.
+      <a href={credit.url} target="_blank" rel="noreferrer">Picture</a> by <Linked tokens={linked(author)} />{#if !author.endsWith('.')}.{/if}
       {#if terms}<a href={terms} target="_blank" rel="noreferrer">{credit.licence}</a>{:else}{credit.licence}{/if}.
       {#if credit.changes}Changed here: {credit.changes.replace('keyline added', 'a thin grey edge added')}.{/if}
     </p>
@@ -38,7 +44,7 @@
   p { overflow-wrap: anywhere; }
   .small { margin-top: 0.3rem; }
   /* A black emblem would vanish on the dark page. */
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     .plate { display: inline-block; background: var(--plate); padding: 0.5rem; }
   }
 </style>

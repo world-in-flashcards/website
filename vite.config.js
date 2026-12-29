@@ -13,8 +13,15 @@ const TYPES = {
 /** Serves a local release under /data/, compressed. Only media is cached: a local release is rewritten under its name. */
 function localRelease() {
   const serve = (req, res, next) => {
-    const path = decodeURIComponent((req.url ?? '').split('?')[0]);
-    if (!path.startsWith('/data/')) return next();
+    if (!req.url?.startsWith('/data/')) {
+      try {
+        decodeURI(req.url ?? '');
+      } catch {
+        req.url = '/'; // Vite refuses a malformed address; the app itself says that it names no page.
+      }
+      return next();
+    }
+    const path = req.url.split('?')[0];
     const file = resolve(RELEASE, path.slice('/data/'.length));
     const type = TYPES[extname(file)];
     let size;

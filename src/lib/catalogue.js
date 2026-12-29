@@ -6,19 +6,33 @@ export const LEVELS = [
   { id: 3, tag: 'other', one: 'Other area', many: 'Other areas' },
 ];
 
+/** What a place's `features` say, as its own page words them. */
+export const FEATURES = {
+  landlocked: 'Landlocked', 'doubly-landlocked': 'Doubly landlocked', enclave: 'Enclave',
+  'claimed-by-another-state': 'Claimed by another state', 'limited-recognition': 'Limited recognition',
+  'split-capital': 'More than one capital', 'un-non-self-governing': 'On the UN list of non-self-governing territories',
+  'unrecognised-claim': 'Unrecognised claim', 'sovereign-base-area': 'Sovereign base area', 'easter-egg': 'Not a real place',
+};
+
 const LETTERS = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', ł: 'l', ı: 'i', þ: 'th', ħ: 'h', ŧ: 't', ŋ: 'n', ə: 'e' };
 
-/** Lower case, accents and apostrophes off, so `sao tome` finds São Tomé. Scripts without case pass through. */
+/**
+ * Lower case, with accents, vowel marks, apostrophes and full stops off and other punctuation as spaces, so `sao tome`
+ * finds São Tomé and `washington dc` Washington, D.C. A stop before a figure stays, for `ESP.7_1` and `ESP.71_1` differ,
+ * and so does a slash within a word, as in the sign `S/`.
+ */
 export function fold(text) {
   return text
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f'’‘ʻʼ`]/g, '')
+    .replace(/[\u0300-\u036f\u064b-\u065f\u200b-\u200f'’‘ʻʼ`]|\.(?!\d)/g, '')
     .normalize('NFC')
     .replace(/[ßæœøđðłıþħŧŋə]/g, (c) => LETTERS[c])
-    .replace(/[\s–—-]+/g, ' ')
+    .replace(/ \/ |[\s–—,،()-]+/g, ' ')
     .trim();
 }
+
+const parts = (text) => text.split(' / ');
 
 const byName = new Intl.Collator('en').compare;
 
@@ -26,19 +40,23 @@ export function build(index) {
   const columns = index.regionColumns;
   const regions = index.regions.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])));
   const byCode = new Map(regions.map((r) => [r.code, r]));
-  const byFormer = new Map(regions.flatMap((r) => r.formerCodes.map((c) => [c, r])));
   for (const r of regions) {
     r.type = 'region';
+    // What its thumbnail shows, as the release makes them: the first flag, else the first emblem.
+    r.thumb = r.flags ? 'flag' : r.emblems ? 'emblem' : '';
     const country = byCode.get(r.country);
     r.countryName = country.name.replace(/ \((country|region)\)$/, '');
-    r.names = [r.name, ...r.native.split(' / ')].map(fold);
-    r.others = [r.capital, r.capitalNative, r.code, ...r.formerCodes, r.level ? r.countryName : ''].map(fold).filter(Boolean);
+    searchable(r, {
+      names: [r.name, ...parts(r.native)],
+      codes: [r.code, ...(r.iso ?? [])],
+      others: [...parts(r.capital), ...parts(r.capitalNative), r.code, ...r.formerCodes, r.level ? r.countryName : ''],
+    });
   }
   regions.sort((a, b) => a.level - b.level || byName(a.name, b.name));
 
   const currencies = index.currencies.map((row) => {
     const c = Object.fromEntries(index.currencyColumns.map((name, i) => [name, row[i]]));
-    return { ...c, type: 'currency', names: [c.name, c.native, c.code].map(fold), others: c.subunits.map(fold) };
+    return searchable({ ...c, type: 'currency' }, { names: [c.name, ...parts(c.native), c.code], codes: c.signs ?? [], others: c.subunits });
   });
   currencies.sort((a, b) => byName(a.name, b.name));
 
@@ -57,8 +75,9 @@ export function build(index) {
   return {
     regions, currencies, label, terms: index.terms, release: index.release,
     region: (code) => byCode.get(code),
-    renamed: (code) => byFormer.get(code),
-    currency: (id) => currencies.find((c) => c.code === id || c.key === id),
+    /** The places that had this code before, several where a place was divided. */
+    renamed: (code) => regions.filter((r) => r.formerCodes.includes(code)),
+    currency: (id) => id && currencies.find((c) => c.code === id || c.key === id),
     tree: sorted(tree).map(([slug, areas]) => ({
       slug, name: label(slug), areas: sorted(areas).map(([area, countries]) => ({ slug: area, name: label(area), countries })),
     })),
@@ -68,9 +87,16 @@ export function build(index) {
   };
 }
 
-/** How well a place answers a search, 0 for not at all: whole name, start of a name, of a word, then anywhere. */
+/** Gives an item the texts a search reads, folded. `codes` answer only when typed whole. */
+function searchable(item, texts) {
+  for (const [kind, list] of Object.entries(texts)) item[kind] = list.map(fold).filter(Boolean);
+  item.words = ` ${[...item.names, ...item.others].join(' ')}`;
+  return item;
+}
+
+/** How well a place answers a search, 0 for not at all: whole name, whole code, start of a name, of a word, then anywhere. */
 function score(item, needle) {
-  let best = 0;
+  let best = item.codes.includes(needle) ? 90 : 0;
   for (const name of item.names) {
     if (name === needle) return 100;
     if (name.startsWith(needle)) best = Math.max(best, 80);
@@ -91,8 +117,14 @@ export function search(items, text) {
   const hits = [];
   for (const item of items) {
     let points = score(item, needle);
-    // Several words may name a place and its country or capital: "la rioja spain".
-    if (!points && words.length > 1 && words.every((w) => score(item, w))) points = 20;
+    // Several words may name a place and its country or capital: "la rioja spain". After those come the places where
+    // some of the words stand further into a text: "otago new zealand".
+    if (!points && words.length > 1) {
+      if (words.every((w) => score(item, w))) points = 20;
+      else if (words.every((w) => item.words.includes(` ${w}`) || score(item, w))) points = 10;
+      // Between places of one level, the one whose name the search begins with.
+      if (points && item.names.some((name) => needle.startsWith(name))) points += 0.5;
+    }
     if (points) hits.push([points - (item.level ?? 0), item]);
   }
   return hits.sort((a, b) => b[0] - a[0]).map(([, item]) => item);
@@ -101,17 +133,33 @@ export function search(items, text) {
 /** A selection of places. Its fields are the address's own (`?q=&level=&in=&country=&type=&pictures=&feature=`). */
 export const FIELDS = ['q', 'level', 'in', 'country', 'type', 'pictures', 'feature'];
 
+export const PICTURES = [
+  { tag: 'flag', label: 'With a flag', test: (r) => r.flags > 0 },
+  { tag: 'emblem', label: 'With an emblem', test: (r) => r.emblems > 0 },
+  { tag: 'no-flag', label: 'Without a flag', test: (r) => !r.flags },
+];
+
 export function select(catalogue, query) {
   const level = LEVELS.find((l) => l.tag === query.level)?.id;
   const tests = [];
-  if (level !== undefined) tests.push((r) => r.level === level);
+  if (query.level) tests.push((r) => r.level === level);
   if (query.in) tests.push((r) => r.continent === query.in || r.continent.startsWith(`${query.in}::`));
   if (query.country) tests.push((r) => r.country === query.country);
   if (query.type) tests.push((r) => r.category === query.type);
   if (query.feature) tests.push((r) => r.features.includes(query.feature));
-  if (query.pictures === 'flag') tests.push((r) => r.flags > 0);
-  if (query.pictures === 'emblem') tests.push((r) => r.emblems > 0);
-  if (query.pictures === 'no-flag') tests.push((r) => !r.flags);
+  if (query.pictures) tests.push(PICTURES.find((p) => p.tag === query.pictures)?.test ?? (() => false));
   const places = tests.length ? catalogue.regions.filter((r) => tests.every((t) => t(r))) : catalogue.regions;
   return search(places, query.q ?? '');
+}
+
+/** The currencies listed with those places: what the search finds, unless a filter asks for places alone. */
+export function selectCurrencies(catalogue, query) {
+  if (!fold(query.q ?? '') || FIELDS.some((f) => f !== 'q' && query[f])) return [];
+  return search(catalogue.currencies, query.q);
+}
+
+/** The best answer among both, or nothing where nothing is searched for. */
+export function best(catalogue, query) {
+  if (!fold(query.q ?? '')) return undefined;
+  return search([...select(catalogue, query), ...selectCurrencies(catalogue, query)], query.q)[0];
 }
