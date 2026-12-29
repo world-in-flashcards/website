@@ -3,9 +3,9 @@
 The website of **World in Flashcards**: browse every card's content (names, maps, flags, emblems, recordings, and the
 reasoning and sources behind each value), search the catalogue, and export any selection as an Anki deck.
 
-It holds the static app (Svelte), the export and error-report functions (AWS Lambda) and the infrastructure (AWS CDK).
+It holds the static app (Svelte) and its infrastructure on AWS (CDK): CloudFront in front of a private bucket.
 
-Status: browsing works on a local copy of the data. Nothing is online yet; export and error reports are not built.
+Status: browsing works, on a test site at https://test.worldinflashcards.com. Export and error reports are not built.
 
 ## Run it
 
@@ -15,7 +15,12 @@ Needs Node 22.12 or later.
     npm run dev
 
 The app reads a release of the data from `local-release/`, or from the folder `WIF_RELEASE` names: `current.json`,
-`releases/<id>/` and `media/`. No release is published yet.
+`releases/<id>/` and `media/`. Releases are not offered for download yet.
+
+## Put it online
+
+A push to `main` updates the test site. The live site is sent by hand, from the Deploy workflow under Actions.
+`infra/app.py` writes the CloudFormation templates; it contacts nothing.
 
 ## Licence
 
