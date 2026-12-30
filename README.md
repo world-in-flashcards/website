@@ -5,7 +5,8 @@ reasoning and sources behind each value), search the catalogue, and export any s
 
 It holds the static app (Svelte) and its infrastructure on AWS (CDK): CloudFront in front of a private bucket.
 
-Status: browsing works, on a test site at https://test.worldinflashcards.com. Export and error reports are not built.
+Status: browsing works, at https://worldinflashcards.com. Changes are tried first at https://test.worldinflashcards.com. Export
+and error reports are not built.
 
 ## Run it
 
