@@ -7,30 +7,48 @@ on:
 
 permissions:
   contents: read
-  id-token: write # signs in to AWS without a stored key
 
 concurrency: deploy-${{ github.event_name }}
 
+# Actions are named by their exact commit: a tag can be moved to other code.
 jobs:
-  test:
-    if: github.event_name == 'push'
+  build: # the only job that runs packages from npm, and it can sign in nowhere
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - uses: aws-actions/configure-aws-credentials@v4
-        with: { role-to-assume: "${{ vars.AWS_TEST_ROLE }}", aws-region: eu-north-1 }
-      - run: npm run deploy
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node --test infra/edge/edge.test.mjs scripts/deploy.test.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: dist, path: dist, if-no-files-found: error, retention-days: 7 }
+  test:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write } # signs in to AWS without a stored key
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dist, path: dist }
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with: { role-to-assume: "${{ secrets.AWS_TEST_ROLE }}", aws-region: eu-north-1, mask-aws-account-id: true }
+      - run: node scripts/deploy.mjs --built
   live:
+    needs: build
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: live
+    permissions: { contents: read, id-token: write }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - uses: aws-actions/configure-aws-credentials@v4
-        with: { role-to-assume: "${{ vars.AWS_LIVE_ROLE }}", aws-region: eu-north-1 }
-      - run: node scripts/deploy.mjs --live
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dist, path: dist }
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with: { role-to-assume: "${{ secrets.AWS_LIVE_ROLE }}", aws-region: eu-north-1, mask-aws-account-id: true }
+      - run: node scripts/deploy.mjs --live --built

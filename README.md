@@ -20,7 +20,8 @@ The app reads a release of the data from `local-release/`, or from the folder `W
 
 ## Put it online
 
-A push to `main` updates the test site. The live site is sent by hand, from the Deploy workflow under Actions.
+A push to `main` updates the test site. The live site is sent by hand, from the Deploy workflow under Actions, and only while
+the test site shows the same build.
 `infra/app.py` writes the CloudFormation templates; it contacts nothing.
 
 ## Licence
