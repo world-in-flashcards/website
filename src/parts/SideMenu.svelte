@@ -102,6 +102,7 @@
       {/each}
     </ul>
     <p class="head"><a href="/currencies" {...here(parts[0] === 'currencies')}>Currencies</a></p>
+    <p class="head"><a href="/download" {...here(parts[0] === 'download')}>Download decks</a></p>
     <p class="head"><a href="/about" {...here(parts[0] === 'about')}>Credits and licences</a></p>
   </nav>
 </header>

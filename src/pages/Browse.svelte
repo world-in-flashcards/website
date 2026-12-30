@@ -19,6 +19,7 @@
 
 <h1>World in Flashcards</h1>
 <p class="lead">The maps, flags, emblems, names and capitals behind the Anki decks, with the reason and the source for each value.</p>
+<p class="lead">The purpose of this site is to let you pick any places in the world and get them as your own Anki deck. Until that is built, there are <a href="/download">a few ready-made decks to download</a>.</p>
 
 <form onsubmit={(e) => e.preventDefault()}>
   <label>Level<select value={query.level ?? ''} onchange={set('level')}>
@@ -64,8 +65,8 @@
 {/if}
 
 <style>
-  .lead { max-width: 42rem; margin: 0.75rem 0 1.5rem; }
-  form { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; padding-bottom: 0.5rem; }
+  .lead { max-width: 42rem; margin: 0.75rem 0 0; }
+  form { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; padding-bottom: 0.5rem; }
   label { display: grid; font-size: 0.8125rem; color: var(--soft); }
   select { font-size: 0.9375rem; color: var(--ink); background: var(--field); border: 1px solid #8c8c8c; border-radius: 2px; padding: 0.45rem 0.4rem; max-width: 10.75rem; }
   h2 { margin: 1.5rem 0 0.6rem; font-variant-numeric: tabular-nums; }

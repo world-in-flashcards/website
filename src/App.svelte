@@ -7,6 +7,7 @@
   import Browse from './pages/Browse.svelte';
   import Currencies from './pages/Currencies.svelte';
   import Currency from './pages/Currency.svelte';
+  import Download from './pages/Download.svelte';
   import Missing from './pages/Missing.svelte';
   import Region from './pages/Region.svelte';
   import SideMenu from './parts/SideMenu.svelte';
@@ -14,7 +15,7 @@
   start();
   const loading = open().then(build);
 
-  const PAGES = { '': Browse, in: Area, region: Region, currencies: Currencies, currency: Currency, about: About };
+  const PAGES = { '': Browse, in: Area, region: Region, currencies: Currencies, currency: Currency, download: Download, about: About };
   const parts = $derived(route.path.split('/').slice(1));
   const Page = $derived(Object.hasOwn(PAGES, parts[0]) ? PAGES[parts[0]] : Missing);
 </script>
