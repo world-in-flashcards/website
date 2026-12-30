@@ -85,7 +85,10 @@ class Website(cdk.Stack):
             minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
             default_behavior=cloudfront.BehaviorOptions(**behaviour(f"/site/{name}")),
             additional_behaviors={"/data/*": cloudfront.BehaviorOptions(**behaviour(None))})
-        cdk.Tags.of(distribution).add("Name", f"{BUCKET}-{name}")          # what the console lists it as
+        # A distribution on a pricing plan carries a web ACL that the plan made, and CloudFront refuses every update that does not
+        # name it: a change to a distribution needs its web ACL here first. The test site's has no name tag for that reason.
+        if name != "test":
+            cdk.Tags.of(distribution).add("Name", f"{BUCKET}-{name}")      # what the console lists it as
         target = route53.RecordTarget.from_alias(targets.CloudFrontTarget(distribution))
         for address in names:
             label = site + ("Www" if address.startswith("www.") else "")
