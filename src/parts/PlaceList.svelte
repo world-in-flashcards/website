@@ -1,9 +1,9 @@
 <script>
   import { thumb } from '../lib/release.js';
-  import { regionLink, remember } from '../lib/router.svelte.js';
+  import { linkTo, remember } from '../lib/router.svelte.js';
   import NativeName from './NativeName.svelte';
 
-  /** Places as a compact list or a table. `lit` is the code pointed at, shared with a map beside it. */
+  /** Places as a compact list or a table, or waters as a list. `lit` is the code pointed at, shared with a map beside it. */
   let { places, table = false, lit = $bindable(''), where = false } = $props();
 
   const STEP = 120;
@@ -39,12 +39,12 @@
         {#each shown as p (p.key)}
           <tr class={{ lit: lit === p.code }} {...point(p.code)}>
             <td>{@render picture(p)}</td>
-            <td><a href={regionLink(p.code)}>{p.name}</a></td>
+            <td><a href={linkTo(p)}>{p.name}</a></td>
             <td>{#if p.native}<NativeName name={p.native} lang={p.nativeLang} />{/if}</td>
             <td>{p.capital}</td>
             <td>{#if p.capitalNative}<NativeName name={p.capitalNative} lang={p.capitalLang} />{/if}</td>
             <td>{p.category}</td>
-            {#if where}<td>{p.level ? p.countryName : ''}</td>{/if}
+            {#if where}<td>{p.where}</td>{/if}
           </tr>
         {/each}
       </tbody>
@@ -54,11 +54,11 @@
   <ul class={{ bare }}>
     {#each shown as p (p.key)}
       <li class={{ lit: lit === p.code }} {...point(p.code)}>
-        <a href={regionLink(p.code)}>
+        <a href={linkTo(p)}>
           {#if !bare}{@render picture(p)}{/if}
           <span class="text">
             <b>{p.name}</b>
-            <span class="under">{#if p.native}<NativeName name={p.native} lang={p.nativeLang} />{/if}{#if where && p.level}<span class="where">{p.countryName}</span>{/if}</span>
+            <span class="under">{#if p.native}<NativeName name={p.native} lang={p.nativeLang} />{/if}{#if where && p.where}<span class="where">{p.where}</span>{/if}</span>
           </span>
         </a>
       </li>

@@ -79,6 +79,9 @@ export function withQuery(path, query) {
 
 export const regionLink = (code) => `/region/${encodeURIComponent(code)}`;
 export const currencyLink = (c) => `/currency/${c.code || c.key}`;
+export const waterLink = (key) => `/water/${key}`;
+/** The page of whatever a search found. */
+export const linkTo = (item) => ({ region: () => regionLink(item.code), currency: () => currencyLink(item), water: () => waterLink(item.key) })[item.type]();
 
 export function start() {
   history.scrollRestoration = 'manual';

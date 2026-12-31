@@ -1,7 +1,7 @@
 <script>
   import { FEATURES } from '../lib/catalogue.js';
   import { distinct } from '../lib/release.js';
-  import { currencyLink, withQuery } from '../lib/router.svelte.js';
+  import { currencyLink, waterLink, withQuery } from '../lib/router.svelte.js';
   import { linked } from '../lib/script.js';
   import CardMap from './CardMap.svelte';
   import Fact from './Fact.svelte';
@@ -16,6 +16,8 @@
   const f = $derived(entity.note.fields);
   const why = $derived(entity.why);
   const area = $derived(Number(f.area).toLocaleString('en', { maximumSignificantDigits: 15 }));
+  const FEW = 8;
+  const waters = $derived(catalogue.waters.filter((w) => w.countries.includes(entity.code)));
   // The currency's name is played, and its recording credited, on the currency's own page.
   const recordings = $derived(distinct(Object.entries(entity.audio).flatMap(([field, files]) => (field === 'currencyAudio' ? [] : files))));
   const lines = (text) => text.split('<br>');
@@ -62,6 +64,12 @@
     {#if f.language}<Fact label="Language of the native name" fields={['language']} {why}>{f.language}</Fact>{/if}
     {#if f.otherLanguages}<Fact label="Other languages" fields={['otherLanguages']} {why}>{f.otherLanguages}</Fact>{/if}
     <Fact label="Area as the map draws it">{area} km²</Fact>
+    {#if waters.length}
+      <Fact label="Waters">
+        {#each waters.slice(0, FEW) as w, i (w.key)}{i ? ', ' : ''}<a href={waterLink(w.key)}>{w.name}</a>{/each}
+        {#if waters.length > FEW}<a href={withQuery('/waters', { country: entity.code })}>and {waters.length - FEW} more</a>{/if}
+      </Fact>
+    {/if}
     {#if entity.currencies.length}
       <Fact label="Currency" fields={['currency']} {why}>
         {#each entity.currencies as c, i (i)}<div><a href={currencyLink(catalogue.currency(c.key))}>{c.text}</a></div>{/each}

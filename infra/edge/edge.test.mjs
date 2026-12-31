@@ -12,12 +12,13 @@ const { answer } = await import('./serve.mjs');
 const from = (url, host = 'test.worldinflashcards.com') => answer(url, host);
 
 test('every address of the app gets its page', () => {
-  for (const url of ['/', '/region/BMU.2_1', '/region/SE-AB?x=1', '/currency/EUR', '/index.html', '/%E0%A4%A', '/datasets/x', '/region/data/']) {
+  for (const url of ['/', '/region/BMU.2_1', '/region/SE-AB?x=1', '/currency/EUR', '/waters?country=SWE', '/water/P000001', '/index.html', '/%E0%A4%A', '/datasets/x', '/region/data/']) {
     assert.match(from(url).file ?? '', /dist[\\/]index\.html$/, url);
   }
 });
 test('the data comes from the release, its pointer under the test site\'s own name', () => {
   assert.match(from('/data/current.json').file, /release-\w+[\\/]current\.json$/);
+  assert.equal(from('/data/releases/2026-12-28-7342f22c/entities/P000001.json').status, 403);
   assert.equal(from(`/data/media/${'0'.repeat(64)}.svg`).status, 403);
 });
 test('nothing else of the bucket is reachable', () => {

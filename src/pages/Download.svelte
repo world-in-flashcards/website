@@ -3,9 +3,14 @@
   const LATEST = 'https://github.com/world-in-flashcards/decks/releases/latest';
   const file = (name) => `${LATEST}/download/${name}.apkg`;
   const PARTS = [
-    ['Europe', 'World_in_Flashcards_Europe', 165],
-    ['Asia and Oceania', 'World_in_Flashcards_Asia_and_Oceania', 146],
+    ['Europe', 'World_in_Flashcards_Europe', 169],
+    ['Asia and Oceania', 'World_in_Flashcards_Asia_and_Oceania', 147],
     ['Africa and the Americas', 'World_in_Flashcards_Africa_and_the_Americas', 169],
+  ];
+  const OTHERS = [
+    ['More Second-Level Subdivisions', 'World_in_Flashcards_More_Second_Level_Subdivisions', 'those of China, Nepal, Peru, Rwanda, South Africa and the United Kingdom', 68],
+    ['Currencies', 'World_in_Flashcards_Currencies', "the world's currencies", 3],
+    ['Physical Geography', 'World_in_Flashcards_Physical_Geography', 'oceans, seas, straits and large lakes', 23],
   ];
 </script>
 
@@ -17,14 +22,22 @@
   <p>The decks are for non-commercial use only.</p>
 
   <h2>The whole world</h2>
-  <p>Every country and territory, their subdivisions, flags, emblems, capitals and recordings, in one deck.</p>
-  <p><a class="get" href={file('World_in_Flashcards')}>Download the world deck</a> <span class="soft">about 480 MB</span></p>
+  <p>Every country and territory, their subdivisions, flags, emblems, capitals and recordings, the currencies, and the oceans, seas and large lakes, in one deck.</p>
+  <p><a class="get" href={file('World_in_Flashcards')}>Download the world deck</a> <span class="soft">about 577 MB</span></p>
 
   <h2>A part of the world</h2>
-  <p>The same cards in three smaller decks. If you want all of it, take the world deck.</p>
+  <p>The places of one part of the world each. If you want all of it, take the world deck.</p>
   <ul>
     {#each PARTS as [name, deck, size] (deck)}
       <li><a href={file(deck)}>{name}</a> <span class="soft">about {size} MB</span></li>
+    {/each}
+  </ul>
+
+  <h2>Other decks</h2>
+  <p>These hold what the three parts leave out. The world deck has all of it.</p>
+  <ul>
+    {#each OTHERS as [name, deck, what, size] (deck)}
+      <li><a href={file(deck)}>{name}</a>: {what} <span class="soft">about {size} MB</span></li>
     {/each}
   </ul>
 
@@ -35,7 +48,7 @@
     <li>To study on a phone or on AnkiWeb, sync. The first sync takes a while.</li>
   </ol>
   <p>To update later, import the new version the same way: your cards are updated and your review history is kept. Read <a href={LATEST}>what's new in the latest version</a> first, since some versions need other import options.</p>
-  <p>This site may show places and currencies that the latest deck doesn't have yet.</p>
+  <p>This site may show places, currencies and waters that the latest deck doesn't have yet.</p>
 </div>
 
 <style>

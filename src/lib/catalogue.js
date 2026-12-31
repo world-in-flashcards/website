@@ -46,6 +46,7 @@ export function build(index) {
     r.thumb = r.flags ? 'flag' : r.emblems ? 'emblem' : '';
     const country = byCode.get(r.country);
     r.countryName = country.name.replace(/ \((country|region)\)$/, '');
+    r.where = r.level ? r.countryName : '';
     searchable(r, {
       names: [r.name, ...parts(r.native)],
       codes: [r.code, ...(r.iso ?? [])],
@@ -60,6 +61,15 @@ export function build(index) {
   });
   currencies.sort((a, b) => byName(a.name, b.name));
 
+  // A release may hold no waters. They stay in its order: the oceans, the other seas, the lakes, each the largest first.
+  const waters = (index.waters ?? []).map((row) => {
+    const w = Object.fromEntries(index.waterColumns.map((name, i) => [name, row[i]]));
+    const places = w.countries.map((code) => byCode.get(code).countryName);
+    const more = places.length - 3;
+    Object.assign(w, { type: 'water', code: w.key, where: places.slice(0, 3).join(', ') + (more > 0 ? ` and ${more} more` : '') });
+    return searchable(w, { names: [w.name, ...parts(w.native)], codes: [w.code], others: [] }, [w.category, w.group, ...places]);
+  });
+
   // Continent -> M49 region -> countries and territories, for the side menu.
   const tree = new Map();
   for (const r of regions) {
@@ -73,11 +83,12 @@ export function build(index) {
   const label = (slug) => index.labels[slug] ?? slug;
   const sorted = (map) => [...map].sort(([a], [b]) => byName(label(a), label(b)));
   return {
-    regions, currencies, label, terms: index.terms, release: index.release,
+    regions, currencies, waters, label, terms: index.terms, release: index.release,
     region: (code) => byCode.get(code),
     /** The places that had this code before, several where a place was divided. */
     renamed: (code) => regions.filter((r) => r.formerCodes.includes(code)),
     currency: (id) => id && currencies.find((c) => c.code === id || c.key === id),
+    water: (key) => waters.find((w) => w.key === key),
     tree: sorted(tree).map(([slug, areas]) => ({
       slug, name: label(slug), areas: sorted(areas).map(([area, countries]) => ({ slug: area, name: label(area), countries })),
     })),
@@ -87,10 +98,10 @@ export function build(index) {
   };
 }
 
-/** Gives an item the texts a search reads, folded. `codes` answer only when typed whole. */
-function searchable(item, texts) {
+/** Gives an item the texts a search reads, folded. `codes` answer only when typed whole, `also` only beside a name. */
+function searchable(item, texts, also = []) {
   for (const [kind, list] of Object.entries(texts)) item[kind] = list.map(fold).filter(Boolean);
-  item.words = ` ${[...item.names, ...item.others].join(' ')}`;
+  item.words = ` ${[...item.names, ...item.others, ...also.map(fold)].join(' ')}`;
   return item;
 }
 
@@ -152,14 +163,14 @@ export function select(catalogue, query) {
   return search(places, query.q ?? '');
 }
 
-/** The currencies listed with those places: what the search finds, unless a filter asks for places alone. */
-export function selectCurrencies(catalogue, query) {
+/** The currencies or waters listed with those places: what the search finds, unless a filter asks for places alone. */
+export function selectOthers(items, query) {
   if (!fold(query.q ?? '') || FIELDS.some((f) => f !== 'q' && query[f])) return [];
-  return search(catalogue.currencies, query.q);
+  return search(items, query.q);
 }
 
-/** The best answer among both, or nothing where nothing is searched for. */
+/** The best answer among them all, or nothing where nothing is searched for. */
 export function best(catalogue, query) {
   if (!fold(query.q ?? '')) return undefined;
-  return search([...select(catalogue, query), ...selectCurrencies(catalogue, query)], query.q)[0];
+  return search([...select(catalogue, query), ...selectOthers([...catalogue.currencies, ...catalogue.waters], query)], query.q)[0];
 }

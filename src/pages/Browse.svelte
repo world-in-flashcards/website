@@ -1,13 +1,16 @@
 <script>
-  import { FEATURES, FIELDS, LEVELS, PICTURES, fold, select, selectCurrencies } from '../lib/catalogue.js';
-  import { currencyLink, go, route, withQuery } from '../lib/router.svelte.js';
+  import { FEATURES, FIELDS, LEVELS, PICTURES, fold, select, selectOthers } from '../lib/catalogue.js';
+  import { go, linkTo, route, withQuery } from '../lib/router.svelte.js';
   import PlaceList from '../parts/PlaceList.svelte';
 
   let { catalogue } = $props();
   const query = $derived(route.query);
   const table = $derived(query.view === 'table');
   const places = $derived(select(catalogue, query));
-  const currencies = $derived(selectCurrencies(catalogue, query));
+  const others = $derived([
+    { one: 'water', many: 'waters', found: selectOthers(catalogue.waters, query) },
+    { one: 'currency', many: 'currencies', found: selectOthers(catalogue.currencies, query) },
+  ].filter((o) => o.found.length));
   const FEW = 12;
   let few = $derived((query.q, FEW));
   const filtered = $derived(FIELDS.some((f) => (f === 'q' ? fold(query.q ?? '') : query[f])));
@@ -18,7 +21,7 @@
 <svelte:head><title>World in Flashcards</title></svelte:head>
 
 <h1>World in Flashcards</h1>
-<p class="lead">The maps, flags, emblems, names and capitals behind the Anki decks, with the reason and the source for each value.</p>
+<p class="lead">The maps, flags, emblems, names, capitals, currencies and waters behind the Anki decks, with the reason and the source for each value.</p>
 <p class="lead">The purpose of this site is to let you pick any places in the world and get them as your own Anki deck. Until that is built, there are <a href="/download">a few ready-made decks to download</a>.</p>
 
 <form onsubmit={(e) => e.preventDefault()}>
@@ -50,17 +53,17 @@
   </select></label>
 </form>
 
-{#if currencies.length}
-  <h2>{currencies.length} {currencies.length === 1 ? 'currency' : 'currencies'}</h2>
-  <ul>{#each currencies.slice(0, few) as c (c.key)}<li><a href={currencyLink(c)}>{c.name}</a> <span class="soft">{c.code}</span></li>{/each}{#if currencies.length > few}<li><button type="button" onclick={() => (few = Infinity)}>and {currencies.length - few} more</button></li>{/if}</ul>
-{/if}
+{#each others as { one, many, found } (one)}
+  <h2>{found.length} {found.length === 1 ? one : many}</h2>
+  <ul>{#each found.slice(0, few) as o (o.key)}<li><a href={linkTo(o)}>{o.name}</a> <span class="soft">{o.where ?? o.code}</span></li>{/each}{#if found.length > few}<li><button type="button" onclick={() => (few = Infinity)}>and {found.length - few} more</button></li>{/if}</ul>
+{/each}
 <h2 aria-live="polite">
   {places.length.toLocaleString('en')} {places.length === 1 ? 'place' : 'places'}{#if query.feature}: {FEATURES[query.feature] ?? query.feature}{/if}
   {#if filtered}<a class="clear" href={withQuery('/', { view: query.view })}>Clear search and filters</a>{/if}
 </h2>
 {#if places.length}
   <PlaceList {places} {table} where />
-{:else if !currencies.length}
+{:else if !others.length}
   <p>Nothing matches. Try the English or the native name, the capital or an ISO code, or clear the filters.</p>
 {/if}
 

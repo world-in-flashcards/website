@@ -34,7 +34,7 @@
   <p>Every picture and recording is credited on the page that shows it, with its author, its licence and what we changed. Every map names the data it was drawn from.</p>
   <h2>What you may do with it</h2>
   <p>This project's own work is under the MIT License (Copyright (c) 2026 Jens Nordmark).</p>
-  <p>The tables behind this site are in the <a href="https://github.com/world-in-flashcards/data">data repository</a>: the database under the Open Database License 1.0, its contents under CC BY-SA 4.0. Pictures, recordings and maps keep their own terms, and some of them are for non-commercial use only (GADM's boundary data, the drawings from FOTW Flags Of The World). The maps of Austria's and Greenland's subdivisions are CC BY-SA.</p>
+  <p>The tables behind this site are in the <a href="https://github.com/world-in-flashcards/data">data repository</a>: the database under the Open Database License 1.0, its contents under CC BY-SA 4.0. Pictures, recordings and maps keep their own terms, and some of them are for non-commercial use only (GADM's boundary data, the drawings from FOTW Flags Of The World, Marine Regions' IHO Sea Areas). The maps of Austria's and Greenland's subdivisions are CC BY-SA.</p>
   <h2>Where it comes from</h2>
   <ul>{#each SOURCES as s, i (i)}<li><Linked tokens={s} /></li>{/each}</ul>
   <p>World in Flashcards was inspired by and modelled on AlmePond's Anki deck <a href="https://github.com/AlmePond/Geography_Stuff_I_Wanna_Know">Geography Stuff I Wanna Know</a>, which was also a minor data source. The reasons call it "the geosiwk Anki deck".</p>

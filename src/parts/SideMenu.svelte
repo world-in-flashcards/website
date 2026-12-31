@@ -1,14 +1,14 @@
 <script>
   import { tick } from 'svelte';
   import { best } from '../lib/catalogue.js';
-  import { currencyLink, go, regionLink, route, withQuery } from '../lib/router.svelte.js';
+  import { go, linkTo, regionLink, route, withQuery } from '../lib/router.svelte.js';
 
   let { catalogue, parts } = $props();
   let shown = $state(false);
   let menu;
   let button;
 
-  const total = $derived(catalogue.regions.length + catalogue.currencies.length);
+  const total = $derived(catalogue.regions.length + catalogue.currencies.length + catalogue.waters.length);
   const place = $derived(parts[0] === 'region' ? catalogue.region(parts[1]) : undefined);
   const country = $derived(place && catalogue.region(place.country));
   const [continent, area] = $derived(
@@ -26,7 +26,7 @@
   function entered(event) {
     event.preventDefault();
     const found = route.path === '/' && best(catalogue, route.query);
-    if (found) go(found.type === 'currency' ? currencyLink(found) : regionLink(found.code));
+    if (found) go(linkTo(found));
   }
   function pressed(event) {
     if (event.key !== 'Escape' || !shown) return;
@@ -75,7 +75,7 @@
     <button type="button" bind:this={button} aria-expanded={shown} onclick={() => (shown = !shown)}>Menu</button>
   </div>
   <form role="search" onsubmit={entered}>
-    <input type="search" aria-label="Search places and currencies" autocomplete="off" spellcheck="false" maxlength="200"
+    <input type="search" aria-label={catalogue.waters.length ? 'Search places, waters and currencies' : 'Search places and currencies'} autocomplete="off" spellcheck="false" maxlength="200"
       placeholder="Search {total.toLocaleString('en')} entries" value={route.path === '/' ? (route.query.q ?? '') : ''} oninput={typed} />
   </form>
   <nav class={{ shown }} aria-label="Browse">
@@ -101,6 +101,7 @@
         </li>
       {/each}
     </ul>
+    {#if catalogue.waters.length}<p class="head"><a href="/waters" {...here(parts[0] === 'waters')}>Waters</a></p>{/if}
     <p class="head"><a href="/currencies" {...here(parts[0] === 'currencies')}>Currencies</a></p>
     <p class="head"><a href="/download" {...here(parts[0] === 'download')}>Download decks</a></p>
     <p class="head"><a href="/about" {...here(parts[0] === 'about')}>Credits and licences</a></p>
