@@ -28,7 +28,7 @@ export async function open() {
 export const entity = (key) => once(`${base}/entities/${key}.json`);
 export const maps = () => once(`${base}/maps.json`);
 /** Every site the pages link to: `[site, pages that use it, pages that only cite it]`. */
-export const sources = () => once(`${base}/sources.json`);
+export const sources = () => entity('sources');
 /** The address of a file stored under its hash (`media/<sha256>.<ext>`). */
 export const file = (path) => `${DATA}/${path}`;
 /** The text of a drawing, for a map whose regions the page itself points at. */
