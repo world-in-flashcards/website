@@ -55,6 +55,7 @@
       <p>Loading the map…</p>
     {:then all}
       {const map = $derived(all[tier.map])}
+      {const off = $derived(tier.places.filter((p) => map?.missing.includes(p.code)))}
       {#if map}
         {#key map.files[sheet] + (tier.within ?? '')}
           <LiveMap {catalogue} path={map.files[sheet] ?? map.files[0]} reach={map.reach?.[sheet]} bind:lit only={tier.within ? tier.places.map((p) => p.code) : null} label="Map of {name}; the list has the same places as links" />
@@ -64,6 +65,7 @@
             {#each map.files as _, i (i)}<button type="button" aria-pressed={sheet === i} onclick={() => choose({ map: i ? String(i + 1) : '' })}>Map {i + 1}</button>{/each}
           </div>
         {/if}
+        {#if off.length}<p class="small">Not on {map.files.length > 1 ? 'these maps' : 'this map'}: {#each off as p, i (p.code)}{i ? ', ' : ''}<a href={regionLink(p.code)}>{p.name}</a>{/each}.</p>{/if}
         <div class="data small soft">
           <details>
             <summary>Map data</summary>
@@ -95,9 +97,9 @@
 
 <style>
   .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 0.75rem 1.5rem; margin: 1.25rem 0 1rem; }
-  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; }
+  fieldset { border: 0; padding: 0 0 0 1px; margin: 0; display: flex; flex-wrap: wrap; }
   label { padding: 0.35rem 0.85rem; border: 1px solid #8c8c8c; cursor: pointer; font-size: 0.9375rem; }
-  label + label { border-left: 0; }
+  label { margin-left: -1px; }
   label.on { background: var(--ink); color: var(--page); border-color: var(--ink); }
   label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 2px; }
   .explorer { display: grid; grid-template-columns: minmax(15rem, 26rem) minmax(0, 1fr); gap: 0 1.5rem; align-items: start; }
@@ -112,6 +114,7 @@
   h3 span { font-weight: 400; }
   .sheets button { background: none; border: 1px solid #8c8c8c; padding: 0.25rem 0.7rem; cursor: pointer; }
   .sheets button[aria-pressed='true'] { background: var(--ink); color: var(--page); }
+  @media (forced-colors: active) { label.on, .sheets button[aria-pressed='true'] { forced-color-adjust: none; } }
   .data { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
   details[open] { flex-basis: 100%; }
   summary { cursor: pointer; padding: 0.35rem 0; }

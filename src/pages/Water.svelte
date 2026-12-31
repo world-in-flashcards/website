@@ -36,7 +36,7 @@
       <dl>
         <Fact label="English name" fields={['placeEng']} {why}>{water.name}</Fact>
         <Fact label="Native name" fields={['placeOri', 'placeIPA']} names={{ placeIPA: 'Pronunciation' }} {why}>
-          {#if water.native}<NativeName name={water.native} lang={water.nativeLang} />{:else}None{/if}
+          {#if water.native}<NativeName name={water.native} lang={water.nativeLang} />{:else}{why.placeOri?.length ? 'None' : 'None in the deck'}{/if}
           {#if f.placeIPA}<div class="ipa soft">{f.placeIPA}</div>{/if}
         </Fact>
         {#if f.language}<Fact label="Language of the native name" fields={['language']} {why}>{f.language}</Fact>{/if}

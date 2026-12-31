@@ -1,5 +1,5 @@
 <script>
-  import { FEATURES, FIELDS, LEVELS, PICTURES, fold, select, selectOthers } from '../lib/catalogue.js';
+  import { FEATURES, FIELDS, LEVELS, PICTURES, best, fold, select, selectOthers } from '../lib/catalogue.js';
   import { go, linkTo, route, withQuery } from '../lib/router.svelte.js';
   import PlaceList from '../parts/PlaceList.svelte';
 
@@ -7,10 +7,12 @@
   const query = $derived(route.query);
   const table = $derived(query.view === 'table');
   const places = $derived(select(catalogue, query));
+  // The kind that holds the best answer stands open and first; another is folded, so it does not push the places down.
+  const answer = $derived(best(catalogue, query)?.type);
   const others = $derived([
     { one: 'water', many: 'waters', found: selectOthers(catalogue.waters, query) },
     { one: 'currency', many: 'currencies', found: selectOthers(catalogue.currencies, query) },
-  ].filter((o) => o.found.length));
+  ].filter((o) => o.found.length).sort((a, b) => (b.one === answer) - (a.one === answer)));
   const FEW = 12;
   let few = $derived((query.q, FEW));
   const filtered = $derived(FIELDS.some((f) => (f === 'q' ? fold(query.q ?? '') : query[f])));
@@ -54,8 +56,10 @@
 </form>
 
 {#each others as { one, many, found } (one)}
-  <h2>{found.length} {found.length === 1 ? one : many}</h2>
+  <details open={one === answer || !places.length}>
+  <summary><h2>{found.length} {found.length === 1 ? one : many}</h2></summary>
   <ul>{#each found.slice(0, few) as o (o.key)}<li><a href={linkTo(o)}>{o.name}</a> <span class="soft">{o.where ?? o.code}</span></li>{/each}{#if found.length > few}<li><button type="button" onclick={() => (few = Infinity)}>and {found.length - few} more</button></li>{/if}</ul>
+  </details>
 {/each}
 <h2 aria-live="polite">
   {places.length.toLocaleString('en')} {places.length === 1 ? 'place' : 'places'}{#if query.feature}: {FEATURES[query.feature] ?? query.feature}{/if}
@@ -73,6 +77,9 @@
   label { display: grid; font-size: 0.8125rem; color: var(--soft); }
   select { font-size: 0.9375rem; color: var(--ink); background: var(--field); border: 1px solid #8c8c8c; border-radius: 2px; padding: 0.45rem 0.4rem; max-width: 10.75rem; }
   h2 { margin: 1.5rem 0 0.6rem; font-variant-numeric: tabular-nums; }
+  summary { cursor: pointer; margin-top: 0.8rem; }
+  summary h2 { display: inline-block; margin: 0; }
+  details ul { margin-top: 0.6rem; }
   .clear { font-size: 0.9375rem; margin-left: 0.8rem; letter-spacing: 0; }
   button { padding: 0; border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; }
   ul { display: flex; flex-wrap: wrap; gap: 0.3rem 1.5rem; }

@@ -1,4 +1,5 @@
 <script>
+  import { flushSync } from 'svelte';
   import { thumb } from '../lib/release.js';
   import { linkTo, remember } from '../lib/router.svelte.js';
   import NativeName from './NativeName.svelte';
@@ -24,8 +25,12 @@
     watch.observe(node);
     return () => watch.disconnect();
   }
+  // Paper cannot be scrolled: all the rows, unless they would fill a book.
+  const print = () => places.length <= 1000 && flushSync(() => (room = places.length));
   const point = (code) => ({ onpointerenter: () => (lit = code), onpointerleave: () => (lit = '') });
 </script>
+
+<svelte:window onbeforeprint={print} />
 
 {#snippet picture(p)}
   <span class={['picture', p.thumb]}>{#if p.thumb}<img src={thumb(p.key)} alt="" loading="lazy" />{/if}</span>
@@ -82,7 +87,7 @@
   .under :global(bdi) { text-align: left; }
   .where { font-style: italic; }
   li.lit, li a:focus-visible { background: var(--here); color: var(--on-here); }
-  li.lit .under { color: inherit; }
+  li.lit .under, li a:focus-visible .under { color: inherit; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 0.875rem; line-height: 1.35; }
   th { text-align: left; font-weight: 600; color: var(--soft); border-bottom: 2px solid var(--ink); }

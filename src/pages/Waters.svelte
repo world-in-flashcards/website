@@ -43,6 +43,9 @@
     {#if query.type || query.ocean || query.country}<a class="clear" href="/waters">Clear filters</a>{/if}
   </p>
 
+  {#if !found.length}
+    <p>No water fits all of these. An ocean holds seas, gulfs, bays and straits here, but no lakes or reservoirs.</p>
+  {/if}
   {#each GROUPS as [group, many] (group)}
     {@const list = found.filter((w) => w.group === group)}
     {#if list.length}

@@ -146,8 +146,10 @@ export async function zones(svg, codes, reach) {
   for (const [i, id] of starts) {
     // Beside land that did leave a pixel, a start could lie across a border from it.
     if ([-w - 1, -w, 1 - w, -1, 0, 1, w - 1, w, w + 1].some((step) => place[i + step] === id)) continue;
+    // Two pieces of land can start at one point. Queued twice, it would run the queue over its end on a map that is all sea.
+    const queued = place[i] && place[i] < SCRAP;
     place[i] = id;
-    queue[end++] = i;
+    if (!queued) queue[end++] = i;
   }
   for (let at = 0; at < end; at++) coast[queue[at]] = queue[at];
   let next = 0;

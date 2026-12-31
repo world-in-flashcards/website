@@ -1,5 +1,6 @@
 <script>
   import { FEATURES } from '../lib/catalogue.js';
+  import { credited } from '../lib/licence.js';
   import { distinct } from '../lib/release.js';
   import { currencyLink, waterLink, withQuery } from '../lib/router.svelte.js';
   import { linked } from '../lib/script.js';
@@ -58,7 +59,7 @@
         {#if f.capitalIPA}<div class="ipa soft">{f.capitalIPA}</div>{/if}
         {#if capitalRemark}<div class="small">{capitalRemark[0].toUpperCase() + capitalRemark.slice(1)}</div>{/if}
         {#if f.capitalCoord}<div class="small soft">{f.capitalCoord}</div>{/if}
-      {:else}None{/if}
+      {:else}{why.capitalEng?.length ? 'None' : 'None in the deck'}{/if}
     </Fact>
     <Fact label="Status" fields={['status', 'category']} names={{ category: 'Type' }} {why}>{f.status}{#if above}<div>{above}</div>{/if}{#if !f.status.toLowerCase().includes(f.category.toLowerCase())}<div class="small soft">Type: {f.category}</div>{/if}</Fact>
     {#if f.language}<Fact label="Language of the native name" fields={['language']} {why}>{f.language}</Fact>{/if}
@@ -104,7 +105,7 @@
     <div><h3>Map</h3><ul>{#each entity.map.sources as s, i (i)}<li><Linked tokens={s} /></li>{/each}</ul></div>
     <div><h3>Values</h3><ul>{#each entity.sources as s, i (i)}<li><Linked tokens={s} /></li>{/each}</ul></div>
     {#if recordings.length}
-      <div><h3>Recordings</h3><ul>{#each recordings as r, i (i)}<li><a href={r.credit.url} target="_blank" rel="noreferrer">{r.spelling}</a>: {r.credit.text}</li>{/each}</ul></div>
+      <div><h3>Recordings</h3><ul>{#each recordings as r, i (i)}<li><a href={r.credit.url} target="_blank" rel="noreferrer">{r.spelling}</a>: <Linked tokens={credited(r.credit.text)} /></li>{/each}</ul></div>
     {/if}
   </div>
   <p class="soft">Each picture is credited beside it. Quotations from Wikipedia and Wiktionary are by their contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. <a href="/about">All credits and licences</a></p>

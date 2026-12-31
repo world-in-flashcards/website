@@ -19,7 +19,7 @@ const LETTERS = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ð: 'd', ł: '
 /**
  * Lower case, with accents, vowel marks, apostrophes and full stops off and other punctuation as spaces, so `sao tome`
  * finds São Tomé and `washington dc` Washington, D.C. A stop before a figure stays, for `ESP.7_1` and `ESP.71_1` differ,
- * and so does a slash within a word, as in the sign `S/`.
+ * and so does a slash within a word, as in the sign `S/`. `St` before a name is Saint.
  */
 export function fold(text) {
   return text
@@ -29,7 +29,8 @@ export function fold(text) {
     .normalize('NFC')
     .replace(/[ßæœøđðłıþħŧŋə]/g, (c) => LETTERS[c])
     .replace(/ \/ |[\s–—,،()-]+/g, ' ')
-    .trim();
+    .trim()
+    .replace(/(^| )st (?=\S)/g, '$1saint ');
 }
 
 const parts = (text) => text.split(' / ');
@@ -84,11 +85,11 @@ export function build(index) {
   const sorted = (map) => [...map].sort(([a], [b]) => byName(label(a), label(b)));
   return {
     regions, currencies, waters, label, terms: index.terms, release: index.release,
-    region: (code) => byCode.get(code),
+    region: (code) => byCode.get(code) ?? byCode.get(code?.toUpperCase()),
     /** The places that had this code before, several where a place was divided. */
     renamed: (code) => regions.filter((r) => r.formerCodes.includes(code)),
-    currency: (id) => id && currencies.find((c) => c.code === id || c.key === id),
-    water: (key) => waters.find((w) => w.key === key),
+    currency: (id) => id && currencies.find((c) => c.code === id.toUpperCase() || c.key === id.toUpperCase()),
+    water: (key) => waters.find((w) => w.key === key?.toUpperCase()),
     tree: sorted(tree).map(([slug, areas]) => ({
       slug, name: label(slug), areas: sorted(areas).map(([area, countries]) => ({ slug: area, name: label(area), countries })),
     })),
@@ -107,7 +108,8 @@ function searchable(item, texts, also = []) {
 
 /** How well a place answers a search, 0 for not at all: whole name, whole code, start of a name, of a word, then anywhere. */
 function score(item, needle) {
-  let best = item.codes.includes(needle) ? 90 : 0;
+  // A country's two letters before a name spelt like them: `NO` is Norway, not Haiti's Nò.
+  let best = item.codes.includes(needle) ? (item.level === 0 && needle.length === 2 ? 100 : 90) : 0;
   for (const name of item.names) {
     if (name === needle) return 100;
     if (name.startsWith(needle)) best = Math.max(best, 80);
@@ -122,8 +124,12 @@ function score(item, needle) {
 }
 
 export function search(items, text) {
+  return fold(text) ? ranked(items, text).map(([, item]) => item) : items;
+}
+
+/** Every item that answers, with its points, the best first. */
+function ranked(items, text) {
   const needle = fold(text);
-  if (!needle) return items;
   const words = needle.split(' ');
   const hits = [];
   for (const item of items) {
@@ -138,7 +144,7 @@ export function search(items, text) {
     }
     if (points) hits.push([points - (item.level ?? 0), item]);
   }
-  return hits.sort((a, b) => b[0] - a[0]).map(([, item]) => item);
+  return hits.sort((a, b) => b[0] - a[0]);
 }
 
 /** A selection of places. Its fields are the address's own (`?q=&level=&in=&country=&type=&pictures=&feature=`). */
@@ -169,8 +175,14 @@ export function selectOthers(items, query) {
   return search(items, query.q);
 }
 
-/** The best answer among them all, or nothing where nothing is searched for. */
+/**
+ * The best answer among them all, or nothing where nothing is searched for. A country that has the word in its name comes
+ * before a water or a currency that only begins with it: `Congo` is a country before it is a franc.
+ */
 export function best(catalogue, query) {
   if (!fold(query.q ?? '')) return undefined;
-  return search([...select(catalogue, query), ...selectOthers([...catalogue.currencies, ...catalogue.waters], query)], query.q)[0];
+  const hits = ranked([...select(catalogue, query), ...selectOthers([...catalogue.currencies, ...catalogue.waters], query)], query.q);
+  const [points, first] = hits[0] ?? [];
+  if (!first || first.type === 'region' || points >= 90) return first;
+  return hits.find(([p, item]) => item.level === 0 && p >= 60)?.[1] ?? first;
 }

@@ -1,5 +1,6 @@
 <script>
   import { file } from '../lib/release.js';
+  import { licenceLink } from '../lib/licence.js';
   import { linked } from '../lib/script.js';
   import Linked from './Linked.svelte';
   import Why from './Why.svelte';
@@ -16,10 +17,11 @@
   const reasons = $derived([[`Caption`, why[`desc${kind}${n}`]], [`Meaning`, why[`${kind.toLowerCase()}Meaning${n}`]]].filter(([, t]) => t?.length));
   const caption = $derived(picture.caption && picture.caption[0].toUpperCase() + picture.caption.slice(1));
   const author = $derived((credit.author || 'an unnamed author') + (credit.site ? `, ${credit.site}` : ''));
+  // Some credits are a phrase of their own: "drawn by ...", "uploaded by ...", "none stated".
+  const by = $derived(/^(by|(re)?drawn by|made by|uploaded by|after|own|own work|none (stated|known)|no machine-readable)\b/i.test(author) ? ', ' : ' by ');
   const terms = $derived.by(() => {
-    const [, kind, version, country] = /^CC (BY(?:-SA)?) (\d\.\d)(?: ([a-z]{2}))?$/.exec(credit.licence) ?? [];
-    if (kind) return `https://creativecommons.org/licenses/${kind.toLowerCase()}/${version}/${country ? `${country}/` : ''}`;
-    if (credit.licence === 'CC0') return 'https://creativecommons.org/publicdomain/zero/1.0/';
+    const own = licenceLink(credit.licence);
+    if (own) return own;
     if (credit.site) return 'https://www.crwflags.com/fotw/flags/disclaim.html';
   });
 </script>
@@ -30,7 +32,7 @@
     <span class="head"><b>{caption || kind}</b><Why {reasons} about="{kind} {n}" /></span>
     {#if picture.meaning}<p>{picture.meaning}</p>{/if}
     <p class="small soft">
-      <a href={credit.url} target="_blank" rel="noreferrer">Picture</a> by <Linked tokens={linked(author)} />{#if !author.endsWith('.')}.{/if}
+      <a href={credit.url} target="_blank" rel="noreferrer">Picture</a>{by}<Linked tokens={linked(author)} />{#if !author.endsWith('.')}.{/if}
       {#if terms}<a href={terms} target="_blank" rel="noreferrer">{credit.licence}</a>{:else}{credit.licence}{/if}.
       {#if credit.changes}Changed here: {credit.changes.replace('keyline added', 'a thin grey edge added')}.{/if}
     </p>

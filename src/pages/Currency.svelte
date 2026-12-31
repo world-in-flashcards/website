@@ -1,4 +1,5 @@
 <script>
+  import { credited } from '../lib/licence.js';
   import { distinct, entity } from '../lib/release.js';
   import Fact from '../parts/Fact.svelte';
   import Linked from '../parts/Linked.svelte';
@@ -59,7 +60,7 @@
       <h2>Sources</h2>
       <ul>
         {#each e.sources as s, i (i)}<li><Linked tokens={s} /></li>{/each}
-        {#each recordings as r, i (i)}<li>Recording of <a href={r.credit.url} target="_blank" rel="noreferrer">{r.spelling}</a>: {r.credit.text}</li>{/each}
+        {#each recordings as r, i (i)}<li>Recording of <a href={r.credit.url} target="_blank" rel="noreferrer">{r.spelling}</a>: <Linked tokens={credited(r.credit.text)} /></li>{/each}
       </ul>
     </section>
   {:catch error}

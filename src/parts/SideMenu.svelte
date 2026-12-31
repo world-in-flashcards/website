@@ -16,7 +16,7 @@
   // The way down from the country to the place shown, so a second-level unit keeps its parent in sight.
   const below = $derived(place && place !== country ? [catalogue.region(place.parent), place].filter(Boolean) : []);
 
-  const here = (is) => ({ class: { on: is }, 'aria-current': is ? 'page' : undefined });
+  const here = (is, itself = true) => ({ class: { on: is }, 'aria-current': is ? (itself ? 'page' : 'true') : undefined });
 
   function typed(event) {
     const q = event.currentTarget.value;
@@ -101,8 +101,8 @@
         </li>
       {/each}
     </ul>
-    {#if catalogue.waters.length}<p class="head"><a href="/waters" {...here(parts[0] === 'waters')}>Waters</a></p>{/if}
-    <p class="head"><a href="/currencies" {...here(parts[0] === 'currencies')}>Currencies</a></p>
+    {#if catalogue.waters.length}<p class="head"><a href="/waters" {...here(parts[0] === 'waters' || parts[0] === 'water', parts[0] === 'waters')}>Waters</a></p>{/if}
+    <p class="head"><a href="/currencies" {...here(parts[0] === 'currencies' || parts[0] === 'currency', parts[0] === 'currencies')}>Currencies</a></p>
     <p class="head"><a href="/download" {...here(parts[0] === 'download')}>Download decks</a></p>
     <p class="head"><a href="/about" {...here(parts[0] === 'about')}>Credits and licences</a></p>
   </nav>

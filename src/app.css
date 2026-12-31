@@ -23,14 +23,14 @@ a { color: var(--link); text-underline-offset: 0.15em; text-decoration-thickness
 button, input, select { font: inherit; color: inherit; }
 ::placeholder { color: var(--soft); opacity: 1; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.04; font-weight: 350; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+h1 { font-size: clamp(min(2.4rem, 11vw), 5vw, 4rem); line-height: 1.04; font-weight: 350; letter-spacing: -0.025em; overflow-wrap: anywhere; }
 h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 400; letter-spacing: -0.01em; }
 h3 { font-size: 1rem; font-weight: 650; }
 .native { color: var(--native); }
 .soft { color: var(--soft); }
 .small { font-size: 0.8125rem; line-height: 1.45; }
-/* Tibetan and Mongolian letters are drawn small for their size: in lists and tables they would be too small to read. */
-:is(li, td) :is(:lang(bo), :lang(dz), :lang(sip), :lang(mn-Mong)) { font-size: 1.4em; }
+/* Tibetan and Mongolian letters are drawn small for their size: in lists, tables and facts they would be too small to read. */
+:is(li, td, dd) :is(:lang(bo), :lang(dz), :lang(sip), :lang(mn-Mong)) { font-size: 1.4em; }
 /* Phonetic letters come from one font throughout, never glyph by glyph from two. */
 .ipa { font-family: 'Segoe UI', 'Noto Sans', 'Charis SIL', 'DejaVu Sans', sans-serif; font-size: 0.94em; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
