@@ -10,7 +10,7 @@
   const OTHERS = [
     ['More Second-Level Subdivisions', 'World_in_Flashcards_More_Second_Level_Subdivisions', 'those of China, Nepal, Peru, Rwanda, South Africa and the United Kingdom', 68],
     ['Currencies', 'World_in_Flashcards_Currencies', "the world's currencies", 3],
-    ['Physical Geography', 'World_in_Flashcards_Physical_Geography', 'oceans, seas, straits and large lakes', 23],
+    ['Physical Geography', 'World_in_Flashcards_Physical_Geography', 'oceans, seas, straits and large lakes', 26],
   ];
 </script>
 
@@ -23,7 +23,7 @@
 
   <h2>The whole world</h2>
   <p>Every country and territory, their subdivisions, flags, emblems, capitals and recordings, the currencies, and the oceans, seas and large lakes, in one deck.</p>
-  <p><a class="get" href={file('World_in_Flashcards')}>Download the world deck</a> <span class="soft">about 577 MB</span></p>
+  <p><a class="get" href={file('World_in_Flashcards')}>Download the world deck</a> <span class="soft">about 580 MB</span></p>
 
   <h2>A part of the world</h2>
   <p>The places of one part of the world each. If you want all of it, take the world deck.</p>

@@ -22,7 +22,7 @@
   <Missing />
 {:else}
   <h1>Waters</h1>
-  <p class="lead">Oceans, seas, gulfs, bays, straits, lakes and reservoirs, and the places on their shores. The lakes and reservoirs are those of at least 1,000 km².</p>
+  <p class="lead">Oceans, seas, gulfs, bays, straits, lakes and reservoirs, and the places on their shores. The lakes and reservoirs are those of at least 1,000 km², and well-known smaller ones.</p>
 
   <form onsubmit={(e) => e.preventDefault()}>
     <label>Type<select value={query.type ?? ''} onchange={set('type')}>
